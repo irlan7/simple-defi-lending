@@ -1,19 +1,23 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.20;
-import "@openzeppelin/contracts/token/ERC20/IERC20.sol";
+
+import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
+import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
 
 contract LendingPool {
-    IERC20 public token;
+    using SafeERC20 for IERC20;
+
+    IERC20 public immutable TOKEN;
     mapping(address => uint256) public collateral;
     mapping(address => uint256) public debt;
     uint256 public constant COLLATERAL_RATIO = 150;
 
     constructor(address _token) {
-        token = IERC20(_token);
+        TOKEN = IERC20(_token);
     }
 
     function deposit(uint256 amount) external {
-        token.transferFrom(msg.sender, address(this), amount);
+        TOKEN.safeTransferFrom(msg.sender, address(this), amount);
         collateral[msg.sender] += amount;
     }
 
@@ -22,11 +26,11 @@ contract LendingPool {
         require(collateral[msg.sender] * 100 >= totalDebt * COLLATERAL_RATIO, "low collateral");
         
         debt[msg.sender] = totalDebt;
-        token.transfer(msg.sender, amount);
+        TOKEN.safeTransfer(msg.sender, amount);
     }
 
     function repay(uint256 amount) external {
-        token.transferFrom(msg.sender, address(this), amount);
+        TOKEN.safeTransferFrom(msg.sender, address(this), amount);
         debt[msg.sender] -= amount;
     }
 }
